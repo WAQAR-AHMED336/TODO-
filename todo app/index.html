@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>To-Do App - Firebase CRUD</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #1e1e1e, #ff0000);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+    }
+
+    .todo-container {
+      background: #fff;
+      width: 100%;
+      max-width: 400px;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #ff0000;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 8px;
+      background: #ff0000;
+      color: white;
+      cursor: pointer;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 20px;
+    }
+
+    li {
+      background: #f5f5f5;
+      padding: 10px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .btn-group button {
+      margin-left: 5px;
+      padding: 5px 10px;
+      font-size: 14px;
+    }
+
+    .edit-btn { background: #007bff; }
+    .delete-btn { background: #ff0000; }
+
+    .error {
+      color: red;
+      font-size: 14px;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="todo-container">
+  <h1>Boss, Dimag Full Hai App Khali Hai!</h1>
+
+  <div class="input-group">
+    <input type="text" id="taskInput" placeholder="Enter your task">
+    <button onclick="addTask()">Oye Kaam Likh!</button>
+  </div>
+  <div id="errorMsg" class="error"></div>
+
+  <ul id="taskList"></ul>
+</div>
+
+<!-- 🔥 FIREBASE + JS -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+  import { getDatabase, ref, push, onValue, remove, update } 
+  from "https://www.gstatic.com/firebasejs/12.9.0/firebase-database.js";
+
+  // 🔑 Firebase Config
+  const firebaseConfig = {
+    apiKey: "AIzaSyBLNP7OnSNH2miQW1nRRLoS9nuGp1dwQMA",
+    authDomain: "todo-app-4d5b7.firebaseapp.com",
+    databaseURL: "https://todo-app-4d5b7-default-rtdb.firebaseio.com",
+    projectId: "todo-app-4d5b7",
+    storageBucket: "todo-app-4d5b7.appspot.com",
+    messagingSenderId: "177706957076",
+    appId: "1:177706957076:web:6903302265307dc3a1aa01"
+  };
+
+  // 🚀 Init Firebase
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const tasksRef = ref(db, "tasks");
+
+  // ➕ ADD TASK
+  window.addTask = function () {
+    const input = document.getElementById("taskInput");
+    const errorMsg = document.getElementById("errorMsg");
+    const text = input.value.trim();
+
+    if (text === "") {
+      errorMsg.textContent = "Task cannot be empty!";
+      return;
+    }
+
+    errorMsg.textContent = "";
+    push(tasksRef, { text });
+    input.value = "";
+  };
+
+  // 📥 READ TASKS
+  onValue(tasksRef, (snapshot) => {
+    const taskList = document.getElementById("taskList");
+    taskList.innerHTML = "";
+
+    snapshot.forEach(child => {
+      const taskId = child.key;
+      const task = child.val();
+
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <span>${task.text}</span>
+        <div class="btn-group">
+          <button class="edit-btn" onclick="editTask('${taskId}', '${task.text}')">Edit</button>
+          <button class="delete-btn" onclick="deleteTask('${taskId}')">Delete</button>
+        </div>
+      `;
+      taskList.appendChild(li);
+    });
+  });
+
+  // ✏️ EDIT
+  window.editTask = function (id, oldText) {
+    const newText = prompt("Edit your task:", oldText);
+    if (!newText || newText.trim() === "") return;
+
+    update(ref(db, "tasks/" + id), { text: newText.trim() });
+  };
+
+  // ❌ DELETE
+  window.deleteTask = function (id) {
+    remove(ref(db, "tasks/" + id));
+  };
+</script>
+
+</body>
+</html>
